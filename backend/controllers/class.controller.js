@@ -1,0 +1,136 @@
+const { Class, Student, Teacher, User } = require("../models");
+
+// Get all classes
+exports.getAllClasses = async (req, res) => {
+  try {
+    const where = {};
+
+    if (req.user.role === "teacher") {
+      const teacher = await Teacher.findOne({ where: { userId: req.user.id } });
+      if (!teacher) {
+        return res.status(404).json({ message: "Teacher profile not found" });
+      }
+      where.classTeacherId = teacher.id;
+    }
+
+    const classes = await Class.findAll({
+      where,
+      include: [
+        { model: Student, as: "students", attributes: ["id"] },
+        {
+          model: Teacher,
+          as: "classTeacher",
+          attributes: ["id", "employeeId"],
+          include: [{ model: User, as: "userAccount", attributes: ["firstName", "lastName", "email"] }]
+        }
+      ],
+      order: [["name", "ASC"]]
+    });
+    res.json({ classes });
+  } catch (error) {
+    console.error("Error fetching classes:", error);
+    res.status(500).json({ message: "Error fetching classes" });
+  }
+};
+
+// Get single class
+exports.getClass = async (req, res) => {
+  try {
+    const classPk = parseInt(req.params.id, 10);
+    const classData = await Class.findByPk(req.params.id, {
+      include: [
+        { model: Student, as: "students" },
+        {
+          model: Teacher,
+          as: "classTeacher",
+          include: [{ model: User, as: "userAccount", attributes: ["firstName", "lastName", "email"] }]
+        }
+      ]
+    });
+    if (!classData) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+
+    if (req.user.role === "teacher") {
+      const teacher = await Teacher.findOne({ where: { userId: req.user.id } });
+      if (!teacher || classData.classTeacherId !== teacher.id || classPk !== classData.id) {
+        return res.status(403).json({ message: "Access denied for this class" });
+      }
+    }
+
+    res.json({ class: classData });
+  } catch (error) {
+    console.error("Error fetching class:", error);
+    res.status(500).json({ message: "Error fetching class" });
+  }
+};
+
+// Create class
+exports.createClass = async (req, res) => {
+  try {
+    const { name, section, roomNumber, capacity, academicYear, classTeacherId } = req.body;
+    if (classTeacherId) {
+      const teacher = await Teacher.findByPk(classTeacherId);
+      if (!teacher) {
+        return res.status(400).json({ message: "Invalid class teacher selected" });
+      }
+    }
+    const classData = await Class.create({
+      name,
+      section,
+      roomNumber,
+      capacity,
+      academicYear,
+      classTeacherId
+    });
+    res.status(201).json({ class: classData });
+  } catch (error) {
+    console.error("Error creating class:", error);
+    res.status(500).json({ message: "Error creating class" });
+  }
+};
+
+// Update class
+exports.updateClass = async (req, res) => {
+  try {
+    const classData = await Class.findByPk(req.params.id);
+    if (!classData) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+    const { name, section, roomNumber, capacity, academicYear, classTeacherId, isActive } = req.body;
+    if (classTeacherId) {
+      const teacher = await Teacher.findByPk(classTeacherId);
+      if (!teacher) {
+        return res.status(400).json({ message: "Invalid class teacher selected" });
+      }
+    }
+    await classData.update({
+      name,
+      section,
+      roomNumber,
+      capacity,
+      academicYear,
+      classTeacherId,
+      isActive
+    });
+    res.json({ class: classData });
+  } catch (error) {
+    console.error("Error updating class:", error);
+    res.status(500).json({ message: "Error updating class" });
+  }
+};
+
+// Delete class
+exports.deleteClass = async (req, res) => {
+  try {
+    const classData = await Class.findByPk(req.params.id);
+    if (!classData) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+    await classData.destroy();
+    res.json({ message: "Class deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting class:", error);
+    res.status(500).json({ message: "Error deleting class" });
+  }
+};
