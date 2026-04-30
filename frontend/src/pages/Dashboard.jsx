@@ -867,6 +867,7 @@ function Dashboard() {
               >
                 Exams
               </button>
+              {/*
               <button
                 className={activeTab === "fees" ? "active" : ""}
                 onClick={() => setActiveTab("fees")}
@@ -885,6 +886,7 @@ function Dashboard() {
               >
                 Notifications
               </button>
+              */}
             </>
           )}
           {user?.role === "teacher" && (
@@ -907,6 +909,7 @@ function Dashboard() {
               >
                 Marks
               </button>
+              {/*
               <button
                 className={activeTab === "fees" ? "active" : ""}
                 onClick={() => setActiveTab("fees")}
@@ -919,6 +922,7 @@ function Dashboard() {
               >
                 Timetable
               </button>
+              */}
             </>
           )}
           {user?.role === "student" && (
@@ -935,12 +939,14 @@ function Dashboard() {
               >
                 My Results
               </button>
+              {/*
               <button
                 className={activeTab === "myFees" ? "active" : ""}
                 onClick={() => setActiveTab("myFees")}
               >
                 My Fees
               </button>
+              */}
             </>
           )}
         </nav>
